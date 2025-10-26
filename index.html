@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Nutrition & Food Safety Dashboard</title>
+  <style>
+    :root {
+      --bg-light: #f5f9f8;
+      --bg-dark: #181c20;
+      --card-bg-light: #fff;
+      --card-bg-dark: #23272f;
+      --card-shadow: 0 6px 24px #ccd7dd40;
+      --text-light: #181c20;
+      --text-dark: #f5f9f8;
+      --input-bg-light: #f8f8fa;
+      --input-bg-dark: #23272f;
+      --input-border: #bfd3c1;
+      --primary: #325adf;
+      --primary-hover: #4b7bec;
+      --alert: #d90000;
+      --info-bg-light: #f8f8fa;
+      --info-bg-dark: #21242a;
+    }
+
+    body {
+      background: var(--bg-light);
+      color: var(--text-light);
+      font-family: 'Times New Roman', Arial, Calibre, Tahoma, sans-serif;
+      font-size: 12pt;
+      margin: 0;
+      transition: background 0.3s, color 0.3s;
+    }
+    body.dark {
+      background: var(--bg-dark);
+      color: var(--text-dark);
+    }
+
+    .dashboard {
+      max-width: 540px;
+      margin: 64px auto;
+      padding: 38px 30px 34px 30px;
+      background: var(--card-bg-light);
+      border-radius: 18px;
+      box-shadow: var(--card-shadow);
+      transition: background 0.3s, box-shadow 0.3s;
+    }
+    body.dark .dashboard {
+      background: var(--card-bg-dark);
+      box-shadow: 0 8px 32px #0004;
+    }
+
+    .top-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+    }
+
+    h1, h2 {
+      font-family: 'Times New Roman', Tahoma, Arial, Calibre, serif;
+      font-size: 14pt;
+      margin-bottom: 20px;
+      font-weight: bold;
+    }
+    h2 {
+      margin-top: 30px;
+      font-size: 13.5pt;
+    }
+    .section { margin-bottom: 28px; }
+
+    .toggle-mode {
+      outline: none; border: none;
+      margin-left: 6px;
+      background: var(--primary);
+      color: #fff;
+      cursor: pointer;
+      border-radius: 28px;
+      padding: 7px 20px;
+      font-size: 12pt;
+      font-family: Arial, 'Times New Roman', Calibre, Tahoma, sans-serif;
+      box-shadow: 0 2px 6px #0001;
+      transition: background 0.2s;
+    }
+    .toggle-mode:hover { background: var(--primary-hover); }
+    .toggle-mode:active { background: #203892; }
+
+    label { font-weight: bold; }
+    input {
+      padding: 10px;
+      font-size: 12pt;
+      border-radius: 7px;
+      border: 1.6px solid var(--input-border);
+      width: 69%;
+      margin-right: 11px;
+      background: var(--input-bg-light);
+      color: var(--text-light);
+      transition: background 0.3s, color 0.3s;
+    }
+    body.dark input {
+      background: var(--input-bg-dark);
+      color: var(--text-dark);
+      border-color: #50586c;
+    }
+
+    button:not(.toggle-mode) {
+      padding: 10px 18px;
+      border-radius: 8px;
+      border: 1.5px solid var(--primary);
+      background: var(--primary);
+      color: #fff;
+      font-size: 12pt;
+      font-family: Arial, Calibre, Tahoma, 'Times New Roman', sans-serif;
+      cursor: pointer;
+      margin-top: 8px;
+      transition: background 0.2s, border 0.2s;
+    }
+    button:not(.toggle-mode):hover {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .nutrition, .recall {
+      font-size: 12pt;
+      margin: 15px 0;
+      font-family: Calibre, Arial, Tahoma, 'Times New Roman', sans-serif;
+      background: var(--info-bg-light);
+      border-radius: 9px;
+      padding: 13px 15px;
+      min-height: 26px;
+      transition: background 0.3s, color 0.3s;
+    }
+    body.dark .nutrition, body.dark .recall {
+      background: var(--info-bg-dark);
+      color: var(--text-dark);
+    }
+    .warning {
+      color: var(--alert);
+      font-weight: bold;
+    }
+
+    @media (max-width: 700px) {
+      .dashboard { padding: 15px 7px; }
+      input { width: 99%; display: block; margin: 4px 0 10px 0; }
+      .section { margin-bottom: 22px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard">
+    <div class="top-row">
+      <h1>Nutrition & Food Safety Dashboard</h1>
+      <button class="toggle-mode" onclick="toggleMode()">🌗</button>
+    </div>
+    <div class="section">
+      <label for="foodSearch"><strong>Enter food item:</strong></label>
+      <input type="text" id="foodSearch" placeholder="e.g. apple, milk, bread" />
+      <button onclick="getNutrition()">Check Nutrition & Safety</button>
+    </div>
+    <div class="section">
+      <h2>Nutrition Facts</h2>
+      <div class="nutrition" id="nutritionResult">Enter a food item to get nutrition info.</div>
+    </div>
+    <div class="section">
+      <h2>Safety & Recall Alerts</h2>
+      <div class="recall" id="recallResult">Enter a food item to check recalls.</div>
+    </div>
+  </div>
+
+  <script>
+    function toggleMode() {
+      document.body.classList.toggle('dark');
+    }
+
+    async function getNutrition() {
+      const food = document.getElementById('foodSearch').value;
+      if (!food.trim()) {
+        document.getElementById('nutritionResult').innerText = "Please enter a food item.";
+        document.getElementById('recallResult').innerText = "Please enter a food item.";
+        return;
+      }
+      // USDA FoodData Central API call -- Replace YOUR_API_KEY with your actual free API key for real use
+      const apiKey = "YOUR_API_KEY";
+      const endpoint = `https://api.nal.usda.gov/fdc/v1/foods/search?api_key=${apiKey}&query=${encodeURIComponent(food)}&pageSize=1`;
+      let response, data;
+      try {
+        response = await fetch(endpoint);
+        data = await response.json();
+        if (data.foods && data.foods.length > 0) {
+          const item = data.foods[0];
+          let facts = `<b>${item.description}</b><br>`;
+          if (item.brandOwner) facts += `Brand: ${item.brandOwner}<br>`;
+          if (item.foodNutrients && item.foodNutrients.length > 0) {
+            facts += item.foodNutrients.slice(0,5).map(n =>
+              `${n.nutrientName}: ${n.value} ${n.unitName}`).join("<br>");
+          } else {
+            facts += "Nutrition information not available.";
+          }
+          document.getElementById('nutritionResult').innerHTML = facts;
+        } else {
+          document.getElementById('nutritionResult').innerText = "No results found for this item.";
+        }
+      } catch (e) {
+        document.getElementById('nutritionResult').innerText = "Error fetching nutrition data.";
+      }
+      // Hypothetical recall alert section: For demo, flag if "milk" or "peanut" found
+      let safetyWarning = "";
+      if (/milk/i.test(food) || /peanut/i.test(food)) {
+        safetyWarning = `<span class='warning'>Recall alert: Recent safety warning for ${food} detected!</span>`;
+      } else {
+        safetyWarning = "No current recalls or alerts found for this item.";
+      }
+      document.getElementById('recallResult').innerHTML = safetyWarning;
+    }
+  </script>
+</body>
+</html>
